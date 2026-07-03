@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Bin & Shelf — Garage Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1C1F26;
+    --paper:#F7F5F0;
+    --paper-2:#EFEBE1;
+    --steel:#5B6470;
+    --signal:#FF6A3D;
+    --signal-dark:#E0501F;
+    --brass:#C9A959;
+    --line:#DCD8CF;
+    --white:#FFFFFF;
+    --danger:#D14343;
+    --good:#3F8F5F;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(28,31,38,.06), 0 4px 12px rgba(28,31,38,.05);
+  }
+  [data-theme="dark"]{
+    --ink:#EDEAE2;
+    --paper:#15171C;
+    --paper-2:#1D2026;
+    --steel:#9AA3AF;
+    --line:#2C3038;
+    --white:#1D2026;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    transition:background .2s ease,color .2s ease;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;letter-spacing:.02em;}
+  a,button{font-family:inherit;}
+  #app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative;padding-bottom:86px;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    padding:14px 16px 12px;
+  }
+  .topbar-row{display:flex;align-items:center;gap:10px;}
+  .back-btn{
+    width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
+    background:var(--white);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--ink);flex-shrink:0;
+  }
+  .topbar h1{font-size:19px;margin:0;font-weight:700;flex:1;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .icon-btn{
+    width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
+    background:var(--white);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--ink);flex-shrink:0;
+  }
+  .breadcrumb{
+    font-size:11px;color:var(--steel);margin-top:6px;
+    display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+    text-transform:uppercase;letter-spacing:.06em;
+  }
+  .breadcrumb span{cursor:pointer;}
+  .breadcrumb span:hover{color:var(--signal);}
+  .breadcrumb .sep{opacity:.4;}
+
+  /* ---------- Search bar ---------- */
+  .search-wrap{display:flex;gap:8px;margin-top:10px;}
+  .search-input-box{
+    flex:1;display:flex;align-items:center;gap:8px;
+    background:var(--white);border:1px solid var(--line);border-radius:12px;
+    padding:0 12px;height:42px;
+  }
+  .search-input-box input{
+    border:none;outline:none;background:transparent;flex:1;font-size:14px;color:var(--ink);
+  }
+  .search-input-box input::placeholder{color:var(--steel);}
+  .cam-search-btn{
+    width:42px;height:42px;border-radius:12px;border:1px solid var(--line);
+    background:var(--white);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--signal);flex-shrink:0;position:relative;overflow:hidden;
+  }
+
+  /* ---------- Content ---------- */
+  .content{padding:16px;flex:1;}
+  .section-label{
+    font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--steel);
+    margin:4px 0 10px;font-weight:600;
+  }
+  .empty-state{
+    text-align:center;padding:60px 20px;color:var(--steel);
+  }
+  .empty-state .big-icon{opacity:.35;margin-bottom:14px;}
+  .empty-state p{margin:0 0 16px;font-size:14px;}
+
+  /* ---------- Bin-tag cards (signature element) ---------- */
+  .tag-card{
+    position:relative;
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    margin-bottom:10px;
+    display:flex;
+    overflow:hidden;
+    cursor:pointer;
+    transition:transform .12s ease, border-color .12s ease;
+  }
+  .tag-card:active{transform:scale(.985);}
+  .tag-card:hover{border-color:var(--steel);}
+  .tag-thumb{
+    width:76px;height:76px;flex-shrink:0;background:var(--paper-2);
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .tag-thumb img{width:100%;height:100%;object-fit:cover;}
+  .tag-body{
+    flex:1;min-width:0;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;
+    position:relative;
+  }
+  .tag-body::before{
+    content:"";position:absolute;left:0;top:8px;bottom:8px;width:1px;
+    background-image:linear-gradient(var(--line) 60%, transparent 0%);
+    background-size:1px 6px;background-repeat:repeat-y;
+  }
+  .tag-body-inner{padding-left:12px;}
+  .tag-code{font-size:10px;color:var(--brass);font-weight:600;}
+  .tag-name{font-weight:600;font-size:15px;margin:1px 0 3px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tag-sub{font-size:12px;color:var(--steel);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tag-chevron{
+    display:flex;align-items:center;padding-right:10px;color:var(--line);
+  }
+  .punch{
+    position:absolute;left:8px;top:8px;width:8px;height:8px;border-radius:50%;
+    background:var(--paper);border:1px solid var(--line);z-index:2;
+  }
+
+  /* Grid views for items */
+  .grid-large{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .grid-small{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .grid-card{
+    background:var(--white);border:1px solid var(--line);border-radius:12px;
+    overflow:hidden;cursor:pointer;box-shadow:var(--shadow);
+  }
+  .grid-card .g-thumb{width:100%;aspect-ratio:1/1;background:var(--paper-2);overflow:hidden;}
+  .grid-card .g-thumb img{width:100%;height:100%;object-fit:cover;}
+  .grid-card .g-label{padding:8px 9px;}
+  .grid-large .g-label .g-name{font-size:13px;font-weight:600;line-height:1.25;}
+  .grid-small .g-label{padding:6px 7px;}
+  .grid-small .g-name{font-size:11px;font-weight:600;line-height:1.2;}
+  .g-tub{font-size:10px;color:var(--steel);margin-top:2px;}
+
+  .detailed-card{
+    background:var(--white);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);margin-bottom:10px;padding:12px;display:flex;gap:12px;cursor:pointer;
+  }
+  .detailed-card img{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--paper-2);flex-shrink:0;}
+  .detailed-card .d-body{min-width:0;flex:1;}
+  .detailed-card .d-name{font-weight:600;font-size:14px;margin-bottom:3px;}
+  .detailed-card .d-desc{font-size:12px;color:var(--steel);line-height:1.4;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:5px;}
+  .tag-pill{
+    display:inline-block;font-size:10px;background:var(--paper-2);color:var(--steel);
+    padding:2px 7px;border-radius:20px;margin:0 4px 0 0;
+  }
+
+  .list-row{
+    display:flex;align-items:center;gap:10px;padding:10px 4px;
+    border-bottom:1px solid var(--line);cursor:pointer;
+  }
+  .list-row img{width:38px;height:38px;border-radius:7px;object-fit:cover;background:var(--paper-2);flex-shrink:0;}
+  .list-row .l-name{font-size:14px;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .list-row .l-tub{font-size:11px;color:var(--steel);flex-shrink:0;}
+
+  /* View toggle */
+  .view-toggle{display:flex;gap:6px;margin-bottom:12px;}
+  .view-toggle button{
+    width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
+    background:var(--white);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--steel);
+  }
+  .view-toggle button.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+
+  /* ---------- FAB ---------- */
+  .fab{
+    position:fixed;bottom:90px;left:50%;transform:translateX(calc(-50% + 220px));
+    width:56px;height:56px;border-radius:50%;background:var(--signal);color:white;
+    display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;
+    box-shadow:0 6px 20px rgba(255,106,61,.4);z-index:30;
+  }
+  .fab:active{background:var(--signal-dark);}
+  @media (max-width:600px){
+    .fab{transform:none;right:16px;left:auto;bottom:90px;}
+  }
+
+  /* ---------- Bottom nav ---------- */
+  .bottomnav{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;
+    background:var(--white);border-top:1px solid var(--line);
+    display:flex;z-index:25;padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .bottomnav button{
+    flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;
+    color:var(--steel);font-size:10px;padding:6px 0;cursor:pointer;font-family:inherit;font-weight:600;
+    text-transform:uppercase;letter-spacing:.03em;
+  }
+  .bottomnav button.active{color:var(--signal);}
+
+  /* ---------- Modal / sheet ---------- */
+  .sheet-backdrop{
+    position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;
+    display:flex;align-items:flex-end;justify-content:center;
+    opacity:0;pointer-events:none;transition:opacity .2s ease;
+  }
+  .sheet-backdrop.open{opacity:1;pointer-events:auto;}
+  .sheet{
+    background:var(--paper);width:100%;max-width:560px;border-radius:20px 20px 0 0;
+    max-height:92vh;overflow-y:auto;transform:translateY(100%);transition:transform .25s ease;
+    padding-bottom:24px;
+  }
+  .sheet-backdrop.open .sheet{transform:translateY(0);}
+  .sheet-handle{width:36px;height:4px;background:var(--line);border-radius:4px;margin:10px auto 0;}
+  .sheet-header{padding:12px 18px 6px;display:flex;align-items:center;justify-content:space-between;}
+  .sheet-header h2{font-size:17px;margin:0;}
+  .sheet-body{padding:6px 18px 18px;}
+
+  label.field-label{font-size:12px;font-weight:600;color:var(--steel);display:block;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em;}
+  input[type=text],input[type=search],textarea,select{
+    width:100%;background:var(--white);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:14px;color:var(--ink);font-family:inherit;outline:none;
+  }
+  textarea{resize:vertical;min-height:64px;}
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--signal);}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    border:none;border-radius:11px;padding:12px 18px;font-size:14px;font-weight:600;
+    cursor:pointer;font-family:inherit;
+  }
+  .btn-primary{background:var(--ink);color:var(--paper);width:100%;}
+  .btn-primary:disabled{opacity:.5;}
+  .btn-secondary{background:var(--paper-2);color:var(--ink);width:100%;}
+  .btn-ghost{background:transparent;color:var(--steel);}
+  .btn-danger{background:transparent;color:var(--danger);}
+
+  .photo-picker{
+    display:flex;gap:10px;margin-top:4px;
+  }
+  .photo-slot{
+    width:96px;height:96px;border-radius:12px;border:1.5px dashed var(--line);
+    background:var(--white);display:flex;align-items:center;justify-content:center;
+    color:var(--steel);cursor:pointer;flex-shrink:0;overflow:hidden;position:relative;
+  }
+  .photo-slot input[type=file]{
+    position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;
+  }
+  .photo-slot img{width:100%;height:100%;object-fit:cover;}
+  .photo-slot .remove-x{
+    position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;
+    background:rgba(0,0,0,.55);color:white;display:flex;align-items:center;justify-content:center;
+  }
+
+  .ai-suggest-box{
+    background:linear-gradient(135deg,rgba(255,106,61,.08),rgba(201,169,89,.08));
+    border:1px solid rgba(255,106,61,.25);border-radius:12px;padding:12px;margin-top:14px;
+    font-size:12.5px;color:var(--ink);
+  }
+  .ai-suggest-box .ai-title{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--signal-dark);margin-bottom:6px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;}
+  .spinner{
+    width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--signal);
+    border-radius:50%;animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-row{display:flex;align-items:center;gap:8px;color:var(--steel);font-size:13px;padding:20px 0;justify-content:center;}
+
+  .tag-chip-input{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .tag-chip{
+    background:var(--paper-2);border-radius:20px;padding:5px 10px;font-size:12px;display:flex;align-items:center;gap:6px;
+  }
+  .tag-chip button{border:none;background:none;color:var(--steel);cursor:pointer;padding:0;display:flex;}
+
+  .color-swatches{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;}
+  .swatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;}
+  .swatch.selected{border-color:var(--ink);}
+
+  .search-result-path{font-size:10px;color:var(--brass);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px;}
+  .search-reason{font-size:11px;color:var(--steel);font-style:italic;margin-top:2px;}
+
+  .settings-row{
+    display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);
+  }
+  .settings-row:last-child{border-bottom:none;}
+  .switch{width:44px;height:26px;background:var(--line);border-radius:20px;position:relative;cursor:pointer;flex-shrink:0;}
+  .switch.on{background:var(--signal);}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;background:white;border-radius:50%;transition:transform .15s ease;}
+  .switch.on::after{transform:translateX(18px);}
+
+  .rack-hero-photo{width:100%;height:150px;border-radius:var(--radius);object-fit:cover;background:var(--paper-2);margin-bottom:14px;}
+
+  ::-webkit-scrollbar{width:0;height:0;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================
+   BIN & SHELF — Garage Inventory
+   Vanilla JS + IndexedDB. Structure: Garage > Rack > Tub > Item
+   ========================================================= */
+
+const DB_NAME = 'binshelf';
+const DB_VERSION = 1;
+let db;
+
+function openDB(){
+  return new Promise((resolve, reject)=>{
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e)=>{
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains('racks')) d.createObjectStore('racks',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('tubs')) d.createObjectStore('tubs',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('items')) d.createObjectStore('items',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('settings')) d.createObjectStore('settings',{keyPath:'key'});
+    };
+    req.onsuccess = (e)=>{ db = e.target.result; resolve(db); };
+    req.onerror = (e)=> reject(e);
+  });
+}
+
+function idbGetAll(store){
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(store,'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = (e)=>reject(e);
+  });
+}
+function idbGet(store,id){
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(store,'readonly');
+    const req = tx.objectStore(store).get(id);
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = (e)=>reject(e);
+  });
+}
+function idbPut(store,val){
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(store,'readwrite');
+    const req = tx.objectStore(store).put(val);
+    req.onsuccess = ()=>resolve(val);
+    req.onerror = (e)=>reject(e);
+  });
+}
+function idbDelete(store,id){
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(store,'readwrite');
+    const req = tx.objectStore(store).delete(id);
+    req.onsuccess = ()=>resolve();
+    req.onerror = (e)=>reject(e);
+  });
+}
+
+function uid(prefix){
+  return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+/* ---------- Image resize (longest edge 1600px, JPEG 0.8) ---------- */
+function resizeImage(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const MAX = 1600;
+        let {width, height} = img;
+        if(width > height && width > MAX){
+          height = Math.round(height * (MAX/width)); width = MAX;
+        } else if(height >= width && height > MAX){
+          width = Math.round(width * (MAX/height)); height = MAX;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ---------- Claude API helper ---------- */
+async function getLocalApiKey(){
+  const row = await idbGet('settings','apiKey');
+  return row ? row.value : null;
+}
+async function callClaude(content, {maxTokens=1000} = {}){
+  const localKey = await getLocalApiKey();
+  const headers = {"Content-Type":"application/json"};
+  if(localKey){
+    headers["x-api-key"] = localKey;
+    headers["anthropic-version"] = "2023-06-01";
+    headers["anthropic-dangerous-direct-browser-access"] = "true";
+  }
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: maxTokens,
+      messages: [{ role:"user", content }]
+    })
+  });
+  if(!res.ok){
+    const errText = await res.text().catch(()=>String(res.status));
+    throw new Error(`API error ${res.status}: ${errText}`);
+  }
+  const data = await res.json();
+  const text = (data.content||[]).map(b=>b.text||"").join("\n");
+  return text;
+}
+function parseJSONLoose(text){
+  const clean = text.replace(/```json|```/g,'').trim();
+  try{ return JSON.parse(clean); }catch(e){
+    const match = clean.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
+    if(match){ try{ return JSON.parse(match[0]); }catch(e2){} }
+    return null;
+  }
+}
+function dataUrlToApiImage(dataUrl){
+  const [meta, b64] = dataUrl.split(',');
+  const mediaType = meta.match(/data:(.*);base64/)[1];
+  return { type:"image", source:{ type:"base64", media_type:mediaType, data:b64 } };
+}
+
+/* ---------- App State ---------- */
+const state = {
+  route: {screen:'garage', params:{}},
+  theme: 'light',
+  itemView: 'detailed', // list | detailed | large | small
+  searchScope: null, // rack id to scope search, or null = whole garage
+};
+
+const RACK_COLORS = ['#FF6A3D','#C9A959','#5B6470','#3F8F5F','#7C6FC9','#D14343'];
+
+function nav(screen, params={}){
+  state.route = {screen, params};
+  render();
+  document.getElementById('app').scrollTop = 0;
+  window.scrollTo(0,0);
+}
+
+/* ---------- Bootstrap ---------- */
+async function init(){
+  await openDB();
+  const themeRow = await idbGet('settings','theme');
+  if(themeRow) { state.theme = themeRow.value; document.documentElement.setAttribute('data-theme', state.theme); }
+  const viewRow = await idbGet('settings','itemView');
+  if(viewRow) state.itemView = viewRow.value;
+  render();
+}
+
+/* =========================================================
+   RENDER ROUTER
+   ========================================================= */
+async function render(){
+  const app = document.getElementById('app');
+  const {screen, params} = state.route;
+  let html = '';
+
+  if(screen === 'garage') html = await renderGarage();
+  else if(screen === 'rack') html = await renderRack(params.id);
+  else if(screen === 'tub') html = await renderTub(params.id);
+  else if(screen === 'item') html = await renderItemDetail(params.id);
+  else if(screen === 'search') html = await renderSearch();
+  else if(screen === 'settings') html = await renderSettings();
+
+  html += renderBottomNav();
+  app.innerHTML = html;
+  attachGlobalHandlers();
+}
+
+function renderBottomNav(){
+  const s = state.route.screen;
+  return `
+  <div class="bottomnav">
+    <button onclick="nav('garage')" class="${s==='garage'||s==='rack'?'active':''}">
+      ${icon('home')}<span>Garage</span>
+    </button>
+    <button onclick="nav('search')" class="${s==='search'?'active':''}">
+      ${icon('search')}<span>Search</span>
+    </button>
+    <button onclick="nav('settings')" class="${s==='settings'?'active':''}">
+      ${icon('settings')}<span>Settings</span>
+    </button>
+  </div>`;
+}
+
+/* =========================================================
+   ICONS (inline SVG, no deps)
+   ========================================================= */
+function icon(name, size=20){
+  const icons = {
+    home:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>`,
+    search:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>`,
+    settings:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    back:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>`,
+    plus:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`,
+    camera:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+    chevron:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>`,
+    box:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7L12 12l8.7-5"/><path d="M12 22V12"/></svg>`,
+    rack:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>`,
+    x:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
+    sparkle:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/></svg>`,
+    listV:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`,
+    detailedV:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="3" y="13" width="7" height="7" rx="1"/><line x1="13" y1="7" x2="21" y2="7"/><line x1="13" y1="10" x2="19" y2="10"/><line x1="13" y1="16" x2="21" y2="16"/><line x1="13" y1="19" x2="19" y2="19"/></svg>`,
+    gridLargeV:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>`,
+    gridSmallV:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>`,
+    trash:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`,
+    edit:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/></svg>`,
+    mapPin:`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
+  };
+  return icons[name] || '';
+}
+
+/* =========================================================
+   GARAGE (top level: list of racks)
+   ========================================================= */
+async function renderGarage(){
+  const racks = await idbGetAll('racks');
+  racks.sort((a,b)=>a.name.localeCompare(b.name));
+
+  let items = '';
+  if(racks.length === 0){
+    items = `<div class="empty-state">
+      <div class="big-icon">${icon('rack',48)}</div>
+      <p>No racks yet. Add your first storage rack to get started.</p>
+      <button class="btn btn-primary" style="width:auto;padding:12px 22px;" onclick="openRackForm()">${icon('plus',16)} Add a rack</button>
+    </div>`;
+  } else {
+    for(const r of racks){
+      const tubCount = await countTubsInRack(r.id);
+      items += rackCardHTML(r, tubCount);
+    }
+  }
+
+  return `
+    <div class="topbar">
+      <div class="topbar-row">
+        <h1>Bin &amp; Shelf</h1>
+        <button class="icon-btn" onclick="nav('search')">${icon('search',18)}</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="section-label">Your racks</div>
+      ${items}
+    </div>
+    <button class="fab" onclick="openRackForm()">${icon('plus',24)}</button>
+  `;
+}
+
+async function countTubsInRack(rackId){
+  const tubs = await idbGetAll('tubs');
+  return tubs.filter(t=>t.rackId===rackId).length;
+}
+async function countItemsInTub(tubId){
+  const items = await idbGetAll('items');
+  return items.filter(i=>i.tubId===tubId).length;
+}
+
+function rackCardHTML(r, tubCount){
+  const thumb = r.photo ? `<img src="${r.photo}">` : icon('rack',26);
+  return `
+  <div class="tag-card" onclick="nav('rack',{id:'${r.id}'})">
+    <div class="punch"></div>
+    <div class="tag-thumb">${thumb}</div>
+    <div class="tag-body">
+      <div class="tag-body-inner">
+        <div class="tag-code mono">RACK · ${r.code||''}</div>
+        <div class="tag-name">${escapeHtml(r.name)}</div>
+        <div class="tag-sub">${tubCount} tub${tubCount===1?'':'s'}${r.location? ' · '+escapeHtml(r.location):''}</div>
+      </div>
+    </div>
+    <div class="tag-chevron">${icon('chevron',18)}</div>
+  </div>`;
+}
+
+/* =========================================================
+   RACK (list of tubs in a rack)
+   ========================================================= */
+async function renderRack(rackId){
+  const rack = await idbGet('racks', rackId);
+  if(!rack) return `<div class="content"><p>Rack not found.</p></div>`;
+  const allTubs = await idbGetAll('tubs');
+  const tubs = allTubs.filter(t=>t.rackId===rackId).sort((a,b)=>a.name.localeCompare(b.name));
+
+  let items = '';
+  if(tubs.length===0){
+    items = `<div class="empty-state">
+      <div class="big-icon">${icon('box',48)}</div>
+      <p>No tubs in this rack yet.</p>
+      <button class="btn btn-primary" style="width:auto;padding:12px 22px;" onclick="openTubForm('${rackId}')">${icon('plus',16)} Add a tub</button>
+    </div>`;
+  } else {
+    for(const t of tubs){
+      const count = await countItemsInTub(t.id);
+      items += tubCardHTML(t, count);
+    }
+  }
+
+  return `
+    <div class="topbar">
+      <div class="topbar-row">
+        <button class="back-btn" onclick="nav('garage')">${icon('back',18)}</button>
+        <h1>${escapeHtml(rack.name)}</h1>
+        <button class="icon-btn" onclick="openRackForm('${rack.id}')">${icon('edit',16)}</button>
+      </div>
+      <div class="breadcrumb">
+        <span onclick="nav('garage')">Garage</span><span class="sep">/</span><span>${escapeHtml(rack.name)}</span>
+      </div>
+    </div>
+    <div class="content">
+      ${rack.photo? renderRackPhotoWithMarkers(rack, tubs) : ''}
+      <div class="section-label">Tubs on this rack</div>
+      ${items}
+    </div>
+    <button class="fab" onclick="openTubForm('${rackId}')">${icon('plus',24)}</button>
+  `;
+}
+function renderRackPhotoWithMarkers(rack, tubs){
+  const marked = tubs.filter(t=>t.markerX!=null);
+  const dots = marked.map(t=>`
+    <div onclick="event.stopPropagation();nav('tub',{id:'${t.id}'})"
+      style="position:absolute;left:${t.markerX}%;top:${t.markerY}%;transform:translate(-50%,-50%);cursor:pointer;display:flex;flex-direction:column;align-items:center;">
+      <div style="width:22px;height:22px;border-radius:50%;background:var(--signal);border:2.5px solid white;box-shadow:0 1px 4px rgba(0,0,0,.4);"></div>
+      <div class="mono" style="font-size:9px;font-weight:700;color:white;background:var(--ink);padding:1px 5px;border-radius:6px;margin-top:3px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3);">${escapeHtml(t.name)}</div>
+    </div>`).join('');
+  return `<div style="position:relative;border-radius:var(--radius);overflow:hidden;margin-bottom:14px;">
+    <img src="${rack.photo}" style="width:100%;display:block;">
+    ${dots}
+  </div>`;
+}
+
+function tubCardHTML(t, count){
+  const thumb = t.photo ? `<img src="${t.photo}">` : icon('box',26);
+  return `
+  <div class="tag-card" onclick="nav('tub',{id:'${t.id}'})">
+    <div class="punch"></div>
+    <div class="tag-thumb" style="${t.color? 'background:'+t.color+'22;':''}">${thumb}</div>
+    <div class="tag-body">
+      <div class="tag-body-inner">
+        <div class="tag-code mono">TUB · ${t.code||''}</div>
+        <div class="tag-name">${escapeHtml(t.name)}</div>
+        <div class="tag-sub">${count} item${count===1?'':'s'}</div>
+      </div>
+    </div>
+    <div class="tag-chevron">${icon('chevron',18)}</div>
+  </div>`;
+}
+
+/* =========================================================
+   TUB (list of items, with view toggle)
+   ========================================================= */
+async function renderTub(tubId){
+  const tub = await idbGet('tubs', tubId);
+  if(!tub) return `<div class="content"><p>Tub not found.</p></div>`;
+  const rack = await idbGet('racks', tub.rackId);
+  const allItems = await idbGetAll('items');
+  const items = allItems.filter(i=>i.tubId===tubId).sort((a,b)=>a.name.localeCompare(b.name));
+
+  let body;
+  if(items.length===0){
+    body = `<div class="empty-state">
+      <div class="big-icon">${icon('box',48)}</div>
+      <p>No items in this tub yet.</p>
+      <button class="btn btn-primary" style="width:auto;padding:12px 22px;" onclick="openItemForm('${tubId}')">${icon('plus',16)} Add an item</button>
+    </div>`;
+  } else {
+    body = renderItemCollection(items, state.itemView, false);
+  }
+
+  return `
+    <div class="topbar">
+      <div class="topbar-row">
+        <button class="back-btn" onclick="nav('rack',{id:'${tub.rackId}'})">${icon('back',18)}</button>
+        <h1>${escapeHtml(tub.name)}</h1>
+        <button class="icon-btn" onclick="openTubForm('${rack?rack.id:''}','${tub.id}')">${icon('edit',16)}</button>
+      </div>
+      <div class="breadcrumb">
+        <span onclick="nav('garage')">Garage</span><span class="sep">/</span>
+        <span onclick="nav('rack',{id:'${tub.rackId}'})">${rack?escapeHtml(rack.name):''}</span><span class="sep">/</span>
+        <span>${escapeHtml(tub.name)}</span>
+      </div>
+    </div>
+    <div class="content">
+      ${tub.photo? `<img class="rack-hero-photo" style="height:110px;" src="${tub.photo}">` : ''}
+      ${items.length>0 ? viewToggleHTML() : ''}
+      ${body}
+    </div>
+    <button class="fab" onclick="openItemForm('${tubId}')">${icon('plus',24)}</button>
+  `;
+}
+
+function viewToggleHTML(){
+  const views = [['list','listV'],['detailed','detailedV'],['large','gridLargeV'],['small','gridSmallV']];
+  return `<div class="view-toggle">
+    ${views.map(([v,ic])=>`<button class="${state.itemView===v?'active':''}" onclick="setItemView('${v}')" title="${v}">${icon(ic,16)}</button>`).join('')}
+  </div>`;
+}
+async function setItemView(v){
+  state.itemView = v;
+  await idbPut('settings',{key:'itemView', value:v});
+  render();
+}
+
+// Renders a collection of items in whichever view is active.
+// showTub = true will display the tub name (used in search results / garage-wide views)
+function renderItemCollection(items, view, showTub, tubNamesById={}, rackNamesById={}){
+  if(view==='list'){
+    return items.map(i=>`
+      <div class="list-row" onclick="nav('item',{id:'${i.id}'})">
+        ${i.photo?`<img src="${i.photo}">`:`<div style="width:38px;height:38px;border-radius:7px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;color:var(--steel);">${icon('box',16)}</div>`}
+        <div class="l-name">${escapeHtml(i.name)}</div>
+        ${showTub?`<div class="l-tub mono">${escapeHtml(tubNamesById[i.tubId]||'')}</div>`:''}
+      </div>`).join('');
+  }
+  if(view==='detailed'){
+    return items.map(i=>`
+      <div class="detailed-card" onclick="nav('item',{id:'${i.id}'})">
+        ${i.photo?`<img src="${i.photo}">`:`<div style="width:64px;height:64px;border-radius:8px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;color:var(--steel);flex-shrink:0;">${icon('box',22)}</div>`}
+        <div class="d-body">
+          <div class="d-name">${escapeHtml(i.name)}</div>
+          ${i.description?`<div class="d-desc">${escapeHtml(i.description)}</div>`:''}
+          ${(i.tags||[]).slice(0,6).map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}
+          ${showTub?`<div class="g-tub mono" style="margin-top:4px;">${escapeHtml(tubNamesById[i.tubId]||'')}${rackNamesById[i.tubId]?' · '+escapeHtml(rackNamesById[i.tubId]):''}</div>`:''}
+        </div>
+      </div>`).join('');
+  }
+  const gridClass = view==='large' ? 'grid-large' : 'grid-small';
+  return `<div class="${gridClass}">
+    ${items.map(i=>`
+      <div class="grid-card" onclick="nav('item',{id:'${i.id}'})">
+        <div class="g-thumb">${i.photo?`<img src="${i.photo}">`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--steel);">${icon('box',view==='large'?26:16)}</div>`}</div>
+        <div class="g-label">
+          <div class="g-name">${escapeHtml(i.name)}</div>
+          ${showTub?`<div class="g-tub">${escapeHtml(tubNamesById[i.tubId]||'')}</div>`:''}
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+/* =========================================================
+   ITEM DETAIL
+   ========================================================= */
+async function renderItemDetail(itemId){
+  const item = await idbGet('items', itemId);
+  if(!item) return `<div class="content"><p>Item not found.</p></div>`;
+  const tub = await idbGet('tubs', item.tubId);
+  const rack = tub ? await idbGet('racks', tub.rackId) : null;
+
+  return `
+    <div class="topbar">
+      <div class="topbar-row">
+        <button class="back-btn" onclick="nav('tub',{id:'${item.tubId}'})">${icon('back',18)}</button>
+        <h1>${escapeHtml(item.name)}</h1>
+        <button class="icon-btn" onclick="openItemForm('${item.tubId}','${item.id}')">${icon('edit',16)}</button>
+      </div>
+      <div class="breadcrumb">
+        <span onclick="nav('garage')">Garage</span><span class="sep">/</span>
+        <span onclick="nav('rack',{id:'${rack?rack.id:''}'})">${rack?escapeHtml(rack.name):''}</span><span class="sep">/</span>
+        <span onclick="nav('tub',{id:'${item.tubId}'})">${tub?escapeHtml(tub.name):''}</span>
+      </div>
+    </div>
+    <div class="content">
+      ${item.photo? `<img class="rack-hero-photo" style="height:220px;" src="${item.photo}">` :
+        `<div class="rack-hero-photo" style="height:220px;display:flex;align-items:center;justify-content:center;color:var(--steel);">${icon('box',48)}</div>`}
+      ${(item.tags||[]).length? `<div style="margin-bottom:10px;">${item.tags.map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+      ${item.description? `<p style="font-size:14px;line-height:1.6;color:var(--ink);">${escapeHtml(item.description)}</p>` : ''}
+      <div class="section-label" style="margin-top:20px;">Location</div>
+      <div class="tag-card" style="cursor:default;" onclick="event.stopPropagation()">
+        <div class="tag-thumb">${icon('mapPin',22)}</div>
+        <div class="tag-body"><div class="tag-body-inner">
+          <div class="tag-code mono">${rack?escapeHtml(rack.name):''}</div>
+          <div class="tag-name">${tub?escapeHtml(tub.name):''}</div>
+        </div></div>
+      </div>
+      ${rack?.photo && tub?.markerX!=null ? `
+      <div style="position:relative;border-radius:var(--radius);overflow:hidden;margin-top:10px;cursor:pointer;" onclick="nav('rack',{id:'${rack.id}'})">
+        <img src="${rack.photo}" style="width:100%;display:block;">
+        <div style="position:absolute;left:${tub.markerX}%;top:${tub.markerY}%;transform:translate(-50%,-50%);">
+          <div style="width:26px;height:26px;border-radius:50%;background:var(--signal);border:3px solid white;box-shadow:0 0 0 6px rgba(255,106,61,.25);"></div>
+        </div>
+      </div>` : ''}
+      <button class="btn btn-danger" style="margin-top:24px;" onclick="deleteItem('${item.id}','${item.tubId}')">${icon('trash',15)} Delete item</button>
+    </div>
+  `;
+}
+
+async function deleteItem(id, tubId){
+  if(!confirm('Delete this item? This cannot be undone.')) return;
+  await idbDelete('items', id);
+  nav('tub',{id:tubId});
+}
+
+/* =========================================================
+   SEARCH (text + photo, AI-powered, garage-wide)
+   ========================================================= */
+let searchResultsCache = [];
+
+async function renderSearch(){
+  return `
+    <div class="topbar">
+      <div class="topbar-row">
+        <h1>Search the garage</h1>
+      </div>
+      <div class="search-wrap">
+        <div class="search-input-box">
+          ${icon('search',16)}
+          <input type="search" id="searchInput" placeholder="Try 'gas fittings' or '10mm socket'" oninput="runLocalSearch()" onkeydown="if(event.key==='Enter') runLocalSearch()">
+        </div>
+        <label class="cam-search-btn" title="Search by photo">
+          ${icon('camera',18)}
+          <input type="file" id="photoSearchInput" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;" onchange="runPhotoSearch(event)">
+        </label>
+      </div>
+    </div>
+    <div class="content" id="searchResults">
+      <div class="empty-state">
+        <div class="big-icon">${icon('search',44)}</div>
+        <p>Search is instant and free — it matches against the tags Claude generated when you added each item.<br>Snap a photo to search visually instead.</p>
+      </div>
+    </div>
+  `;
+}
+
+async function buildSearchIndex(){
+  const items = await idbGetAll('items');
+  const tubs = await idbGetAll('tubs');
+  const racks = await idbGetAll('racks');
+  const tubById = Object.fromEntries(tubs.map(t=>[t.id,t]));
+  const rackById = Object.fromEntries(racks.map(r=>[r.id,r]));
+  return {items, tubById, rackById};
+}
+
+/* ---- Instant local search (no API call, no cost) ---- */
+function scoreItemAgainstQuery(item, queryTokens){
+  const name = (item.name||'').toLowerCase();
+  const tags = (item.tags||[]).map(t=>t.toLowerCase());
+  const desc = (item.description||'').toLowerCase();
+  let score = 0;
+  for(const token of queryTokens){
+    if(!token) continue;
+    if(name === token) score += 10;
+    else if(name.includes(token)) score += 6;
+    if(tags.includes(token)) score += 8;
+    else if(tags.some(t=>t.includes(token)||token.includes(t))) score += 4;
+    if(desc.includes(token)) score += 2;
+  }
+  return score;
+}
+
+async function runLocalSearch(){
+  const qRaw = document.getElementById('searchInput').value.trim();
+  const resultsEl = document.getElementById('searchResults');
+  if(!qRaw){
+    resultsEl.innerHTML = `<div class="empty-state">
+      <div class="big-icon">${icon('search',44)}</div>
+      <p>Search is instant and free — it matches against the tags Claude generated when you added each item.<br>Snap a photo to search visually instead.</p>
+    </div>`;
+    return;
+  }
+  const {items, tubById, rackById} = await buildSearchIndex();
+  const queryTokens = qRaw.toLowerCase().split(/\s+/).filter(Boolean);
+
+  const scored = items
+    .map(item => ({item, score: scoreItemAgainstQuery(item, queryTokens)}))
+    .filter(r => r.score > 0)
+    .sort((a,b) => b.score - a.score)
+    .slice(0, 12);
+
+  if(scored.length){
+    renderLocalResults(scored, tubById, rackById);
+  } else {
+    resultsEl.innerHTML = `
+      <div class="empty-state">
+        <p>No local match for "${escapeHtml(qRaw)}".</p>
+        <button class="btn btn-primary" style="width:auto;padding:11px 20px;" onclick="runAISearchFallback()">${icon('sparkle',14)} Ask Claude to search</button>
+      </div>`;
+  }
+}
+
+function renderLocalResults(scored, tubById, rackById){
+  const resultsEl = document.getElementById('searchResults');
+  let html = `<div class="section-label">${scored.length} match${scored.length===1?'':'es'}</div>`;
+  for(const {item} of scored){
+    const tub = tubById[item.tubId];
+    const rack = tub ? rackById[tub.rackId] : null;
+    html += `
+      <div class="detailed-card" onclick="nav('item',{id:'${item.id}'})">
+        ${item.photo?`<img src="${item.photo}">`:`<div style="width:64px;height:64px;border-radius:8px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;color:var(--steel);flex-shrink:0;">${icon('box',22)}</div>`}
+        <div class="d-body">
+          <div class="search-result-path mono">${rack?escapeHtml(rack.name):''} ${rack&&tub?'·':''} ${tub?escapeHtml(tub.name):''}</div>
+          <div class="d-name">${escapeHtml(item.name)}</div>
+        </div>
+      </div>`;
+  }
+  resultsEl.innerHTML = html;
+}
+
+/* ---- AI fallback search (costs a fraction of a cent; only runs when the user asks for it) ---- */
+async function runAISearchFallback(){
+  const q = document.getElementById('searchInput').value.trim();
+  if(!q) return;
+  const resultsEl = document.getElementById('searchResults');
+  resultsEl.innerHTML = `<div class="loading-row"><div class="spinner"></div> Asking Claude…</div>`;
+
+  const {items, tubById, rackById} = await buildSearchIndex();
+  if(items.length===0){
+    resultsEl.innerHTML = `<div class="empty-state"><p>No items registered yet.</p></div>`;
+    return;
+  }
+  const compactList = items.map(i=>({id:i.id, name:i.name, tags:i.tags||[], description:(i.description||'').slice(0,140)}));
+
+  const prompt = `You are a smart search engine for a garage inventory app. The user searched for: "${q}"
+
+Here is the full list of stored items (JSON): ${JSON.stringify(compactList)}
+
+Return ONLY a JSON array (no prose, no markdown fences) of the best matching items, ranked best first, max 8 results. Match on meaning, not just exact keywords. Each element: {"id": "...", "reason": "short reason under 8 words"}. If nothing is a reasonable match, return [].`;
+
+  try{
+    const text = await callClaude([{type:"text", text: prompt}]);
+    const parsed = parseJSONLoose(text) || [];
+    renderSearchResults(parsed, items, tubById, rackById);
+  }catch(e){
+    resultsEl.innerHTML = `<div class="empty-state"><p>Search failed.</p><p style="font-size:11px;color:var(--danger);word-break:break-word;">${escapeHtml(e.message||'')}</p></div>`;
+  }
+}
+
+async function runPhotoSearch(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const resultsEl = document.getElementById('searchResults');
+  resultsEl.innerHTML = `<div class="loading-row"><div class="spinner"></div> Looking at your photo…</div>`;
+
+  const resized = await resizeImage(file);
+  const {items, tubById, rackById} = await buildSearchIndex();
+  if(items.length===0){
+    resultsEl.innerHTML = `<div class="empty-state"><p>No items registered yet.</p></div>`;
+    return;
+  }
+  const compactList = items.map(i=>({id:i.id, name:i.name, tags:i.tags||[], description:(i.description||'').slice(0,140)}));
+
+  const prompt = `Look at this photo of an object. Describe what it is in a few keywords, then compare it against this inventory list (JSON): ${JSON.stringify(compactList)}
+
+Return ONLY a JSON array (no prose, no markdown fences) of the best matching items from the list, ranked best first, max 8 results, based on visual and functional similarity to the photo. Each element: {"id": "...", "reason": "short reason under 8 words"}. If nothing is a reasonable match, return [].`;
+
+  try{
+    const text = await callClaude([
+      dataUrlToApiImage(resized),
+      {type:"text", text: prompt}
+    ]);
+    const parsed = parseJSONLoose(text) || [];
+    renderSearchResults(parsed, items, tubById, rackById, resized);
+  }catch(e){
+    resultsEl.innerHTML = `<div class="empty-state"><p>Photo search failed.</p><p style="font-size:11px;color:var(--danger);word-break:break-word;">${escapeHtml(e.message||'')}</p></div>`;
+  }
+  event.target.value = '';
+}
+
+function renderSearchResults(matches, items, tubById, rackById, queryPhoto=null){
+  const resultsEl = document.getElementById('searchResults');
+  const byId = Object.fromEntries(items.map(i=>[i.id,i]));
+
+  if(!matches.length){
+    resultsEl.innerHTML = `
+      ${queryPhoto?`<img src="${queryPhoto}" style="width:80px;height:80px;border-radius:10px;object-fit:cover;margin-bottom:14px;">`:''}
+      <div class="empty-state"><p>No good matches found. Try different words, or register this item.</p></div>`;
+    return;
+  }
+
+  let html = queryPhoto? `<img src="${queryPhoto}" style="width:80px;height:80px;border-radius:10px;object-fit:cover;margin-bottom:14px;">` : '';
+  html += `<div class="section-label">${matches.length} match${matches.length===1?'':'es'}</div>`;
+
+  for(const m of matches){
+    const item = byId[m.id];
+    if(!item) continue;
+    const tub = tubById[item.tubId];
+    const rack = tub ? rackById[tub.rackId] : null;
+    html += `
+      <div class="detailed-card" onclick="nav('item',{id:'${item.id}'})">
+        ${item.photo?`<img src="${item.photo}">`:`<div style="width:64px;height:64px;border-radius:8px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;color:var(--steel);flex-shrink:0;">${icon('box',22)}</div>`}
+        <div class="d-body">
+          <div class="search-result-path mono">${rack?escapeHtml(rack.name):''} ${rack&&tub?'·':''} ${tub?escapeHtml(tub.name):''}</div>
+          <div class="d-name">${escapeHtml(item.name)}</div>
+          ${m.reason?`<div class="search-reason">${escapeHtml(m.reason)}</div>`:''}
+        </div>
+      </div>`;
+  }
+  resultsEl.innerHTML = html;
+}
+
+/* =========================================================
+   SETTINGS
+   ========================================================= */
+async function renderSettings(){
+  const racks = await idbGetAll('racks');
+  const apiKey = await getLocalApiKey();
+  return `
+    <div class="topbar"><div class="topbar-row"><h1>Settings</h1></div></div>
+    <div class="content">
+      <div class="section-label">Claude API key</div>
+      <p style="font-size:12px;color:var(--steel);line-height:1.55;margin-bottom:8px;">
+        Needed when running this app outside the Claude chat window (e.g. as a downloaded file or installed app). Stored only on this device — never sent anywhere except directly to Anthropic when you search or auto-fill.
+      </p>
+      <input type="text" id="apiKeyInput" placeholder="sk-ant-..." value="${apiKey?escapeAttr(apiKey):''}" style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">
+      <button class="btn btn-secondary" style="margin-top:8px;" onclick="saveApiKey()">Save key</button>
+      <p style="font-size:11.5px;color:var(--steel);margin-top:8px;">Get a key at <span style="color:var(--signal);">console.anthropic.com</span> → API Keys.</p>
+
+      <div class="section-label" style="margin-top:24px;">Appearance</div>
+      <div class="settings-row">
+        <span>Dark mode</span>
+        <div class="switch ${state.theme==='dark'?'on':''}" onclick="toggleTheme()"></div>
+      </div>
+
+      <div class="section-label" style="margin-top:24px;">Racks</div>
+      ${racks.map(r=>`
+        <div class="settings-row">
+          <span>${escapeHtml(r.name)}</span>
+          <button class="btn btn-ghost" style="padding:6px 10px;" onclick="openRackForm('${r.id}')">${icon('edit',15)}</button>
+        </div>`).join('')}
+      <button class="btn btn-secondary" style="margin-top:12px;" onclick="openRackForm()">${icon('plus',15)} Add a rack</button>
+
+      <div class="section-label" style="margin-top:28px;">About</div>
+      <p style="font-size:12.5px;color:var(--steel);line-height:1.6;">
+        Bin &amp; Shelf stores everything on this device (IndexedDB). Text search runs instantly and free, matching against the tags Claude generates when you add each item. Claude is only called when you photograph a new item (to suggest tags) or use photo search — both cost a fraction of a cent per use.
+      </p>
+    </div>
+  `;
+}
+
+async function toggleTheme(){
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  await idbPut('settings',{key:'theme', value:state.theme});
+  render();
+}
+async function saveApiKey(){
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if(val){
+    await idbPut('settings',{key:'apiKey', value:val});
+  } else {
+    await idbDelete('settings','apiKey');
+  }
+  alert(val ? 'API key saved to this device.' : 'API key removed.');
+}
+
+/* =========================================================
+   FORMS: Rack / Tub / Item — bottom sheets
+   ========================================================= */
+function openSheet(innerHTML){
+  const backdrop = document.createElement('div');
+  backdrop.className = 'sheet-backdrop';
+  backdrop.id = 'activeSheet';
+  backdrop.innerHTML = `<div class="sheet">${innerHTML}</div>`;
+  backdrop.addEventListener('click',(e)=>{ if(e.target===backdrop) closeSheet(); });
+  document.body.appendChild(backdrop);
+  requestAnimationFrame(()=>backdrop.classList.add('open'));
+}
+function closeSheet(){
+  const el = document.getElementById('activeSheet');
+  if(!el) return;
+  el.classList.remove('open');
+  setTimeout(()=>el.remove(), 220);
+}
+
+/* ---- Rack form ---- */
+async function openRackForm(rackId=null){
+  const rack = rackId ? await idbGet('racks', rackId) : null;
+  const color = rack?.color || RACK_COLORS[0];
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-header"><h2>${rack?'Edit rack':'New rack'}</h2><button class="icon-btn" onclick="closeSheet()">${icon('x',16)}</button></div>
+    <div class="sheet-body">
+      <label class="field-label">Photo</label>
+      <div class="photo-picker">
+        <label class="photo-slot" id="rackPhotoSlot">
+          ${rack?.photo?`<img src="${rack.photo}"><div class="remove-x" onclick="event.preventDefault();event.stopPropagation();clearPhotoSlot('rackPhotoSlot','rackPhotoInput')">${icon('x',12)}</div>`:icon('camera',22)}
+          <input type="file" id="rackPhotoInput" accept="image/*" onchange="handlePhotoPick(event,'rackPhotoSlot')">
+        </label>
+      </div>
+
+      <label class="field-label">Rack name</label>
+      <input type="text" id="rackName" placeholder="e.g. Left Wall Shelving" value="${rack?escapeAttr(rack.name):''}">
+
+      <label class="field-label">Location note (optional)</label>
+      <input type="text" id="rackLocation" placeholder="e.g. Back of garage" value="${rack?escapeAttr(rack.location||''):''}">
+
+      <label class="field-label">Color tag</label>
+      <div class="color-swatches" id="rackColorSwatches">
+        ${RACK_COLORS.map(c=>`<div class="swatch ${c===color?'selected':''}" style="background:${c}" onclick="selectSwatch(this,'rackColorSwatches')" data-color="${c}"></div>`).join('')}
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:20px;" onclick="saveRack('${rackId||''}')">Save rack</button>
+      ${rack?`<button class="btn btn-danger" style="margin-top:8px;" onclick="deleteRack('${rack.id}')">${icon('trash',15)} Delete rack</button>`:''}
+    </div>
+  `);
+}
+function selectSwatch(el, containerId){
+  document.getElementById(containerId).querySelectorAll('.swatch').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+async function handlePhotoPick(event, slotId){
+  const file = event.target.files[0];
+  if(!file) return;
+  const resized = await resizeImage(file);
+  const slot = document.getElementById(slotId);
+  const inputId = event.target.id;
+  const inputHTML = event.target.outerHTML.replace(/value="[^"]*"/,'');
+  slot.innerHTML = `<img src="${resized}"><div class="remove-x" onclick="event.preventDefault();event.stopPropagation();clearPhotoSlot('${slotId}','${inputId}')">${icon('x',12)}</div>`;
+  slot.insertAdjacentHTML('beforeend', inputHTML);
+  slot.dataset.photo = resized;
+  if(slotId==='itemPhotoSlot') maybeRunAutoTag(resized);
+}
+function clearPhotoSlot(slotId, inputId){
+  const slot = document.getElementById(slotId);
+  const inputEl = document.getElementById(inputId);
+  const inputHTML = inputEl ? inputEl.outerHTML : `<input type="file" id="${inputId}" accept="image/*" onchange="handlePhotoPick(event,'${slotId}')">`;
+  slot.innerHTML = icon('camera',22);
+  slot.insertAdjacentHTML('beforeend', inputHTML);
+  delete slot.dataset.photo;
+}
+async function saveRack(rackId){
+  const name = document.getElementById('rackName').value.trim();
+  if(!name){ alert('Please give the rack a name.'); return; }
+  const location = document.getElementById('rackLocation').value.trim();
+  const colorEl = document.querySelector('#rackColorSwatches .swatch.selected');
+  const color = colorEl ? colorEl.dataset.color : RACK_COLORS[0];
+  const photoSlot = document.getElementById('rackPhotoSlot');
+  const photo = photoSlot.dataset.photo || (rackId ? (await idbGet('racks',rackId))?.photo : null) || null;
+
+  const existing = rackId ? await idbGet('racks', rackId) : null;
+  const rack = {
+    id: rackId || uid('rack'),
+    name, location, color, photo,
+    code: existing?.code || ('R'+String((await idbGetAll('racks')).length+1).padStart(2,'0')),
+  };
+  await idbPut('racks', rack);
+  closeSheet();
+  nav('rack',{id:rack.id});
+}
+async function deleteRack(rackId){
+  if(!confirm('Delete this rack and everything in it? This cannot be undone.')) return;
+  const tubs = (await idbGetAll('tubs')).filter(t=>t.rackId===rackId);
+  const items = await idbGetAll('items');
+  for(const t of tubs){
+    for(const i of items.filter(i=>i.tubId===t.id)) await idbDelete('items', i.id);
+    await idbDelete('tubs', t.id);
+  }
+  await idbDelete('racks', rackId);
+  closeSheet();
+  nav('garage');
+}
+
+/* ---- Tub form ---- */
+let pendingTubMarker = null;
+async function openTubForm(rackId, tubId=null){
+  const tub = tubId ? await idbGet('tubs', tubId) : null;
+  const rack = await idbGet('racks', rackId);
+  pendingTubMarker = tub && tub.markerX!=null ? {x:tub.markerX, y:tub.markerY} : null;
+
+  const markerStepHTML = rack?.photo ? `
+    <label class="field-label">Mark its spot on the rack photo (optional)</label>
+    <div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);" id="markerPhotoWrap" onclick="placeMarker(event)">
+      <img src="${rack.photo}" style="width:100%;display:block;cursor:crosshair;">
+      ${pendingTubMarker? markerDotHTML(pendingTubMarker.x, pendingTubMarker.y, true) : ''}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+      <span style="font-size:11.5px;color:var(--steel);">Tap the photo to drop a pin</span>
+      ${pendingTubMarker?`<button class="btn btn-ghost" style="padding:4px 8px;font-size:12px;" onclick="clearMarker()">Clear pin</button>`:''}
+    </div>
+  ` : '';
+
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-header"><h2>${tub?'Edit tub':'New tub'}</h2><button class="icon-btn" onclick="closeSheet()">${icon('x',16)}</button></div>
+    <div class="sheet-body">
+      <label class="field-label">Photo</label>
+      <div class="photo-picker">
+        <label class="photo-slot" id="tubPhotoSlot">
+          ${tub?.photo?`<img src="${tub.photo}"><div class="remove-x" onclick="event.preventDefault();event.stopPropagation();clearPhotoSlot('tubPhotoSlot','tubPhotoInput')">${icon('x',12)}</div>`:icon('camera',22)}
+          <input type="file" id="tubPhotoInput" accept="image/*" onchange="handlePhotoPick(event,'tubPhotoSlot')">
+        </label>
+      </div>
+
+      <label class="field-label">Tub name</label>
+      <input type="text" id="tubName" placeholder="e.g. Plumbing fittings" value="${tub?escapeAttr(tub.name):''}">
+
+      <label class="field-label">Notes (optional)</label>
+      <textarea id="tubNotes" placeholder="Anything worth remembering about this tub">${tub?escapeHtml(tub.notes||''):''}</textarea>
+
+      ${markerStepHTML}
+
+      <button class="btn btn-primary" style="margin-top:20px;" onclick="saveTub('${rackId}','${tubId||''}')">Save tub</button>
+      ${tub?`<button class="btn btn-danger" style="margin-top:8px;" onclick="deleteTub('${tub.id}','${rackId}')">${icon('trash',15)} Delete tub</button>`:''}
+    </div>
+  `);
+}
+function markerDotHTML(x, y, big=false){
+  const size = big ? 22 : 16;
+  return `<div style="position:absolute;left:${x}%;top:${y}%;width:${size}px;height:${size}px;transform:translate(-50%,-50%);border-radius:50%;background:var(--signal);border:2.5px solid white;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none;"></div>`;
+}
+function placeMarker(e){
+  const wrap = document.getElementById('markerPhotoWrap');
+  const rect = wrap.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * 100;
+  const y = ((e.clientY - rect.top) / rect.height) * 100;
+  pendingTubMarker = {x: Math.round(x*10)/10, y: Math.round(y*10)/10};
+  const existingDot = wrap.querySelector('div[style*="border-radius:50%"]');
+  if(existingDot) existingDot.remove();
+  wrap.insertAdjacentHTML('beforeend', markerDotHTML(pendingTubMarker.x, pendingTubMarker.y, true));
+}
+function clearMarker(){
+  pendingTubMarker = null;
+  const wrap = document.getElementById('markerPhotoWrap');
+  const existingDot = wrap.querySelector('div[style*="border-radius:50%"]');
+  if(existingDot) existingDot.remove();
+}
+async function saveTub(rackId, tubId){
+  const name = document.getElementById('tubName').value.trim();
+  if(!name){ alert('Please give the tub a name.'); return; }
+  const notes = document.getElementById('tubNotes').value.trim();
+  const photoSlot = document.getElementById('tubPhotoSlot');
+  const photo = photoSlot.dataset.photo || (tubId ? (await idbGet('tubs',tubId))?.photo : null) || null;
+
+  const existing = tubId ? await idbGet('tubs', tubId) : null;
+  const tub = {
+    id: tubId || uid('tub'),
+    rackId, name, notes, photo,
+    code: existing?.code || ('T'+String((await idbGetAll('tubs')).length+1).padStart(2,'0')),
+    markerX: pendingTubMarker ? pendingTubMarker.x : null,
+    markerY: pendingTubMarker ? pendingTubMarker.y : null,
+  };
+  await idbPut('tubs', tub);
+  closeSheet();
+  nav('tub',{id:tub.id});
+}
+async function deleteTub(tubId, rackId){
+  if(!confirm('Delete this tub and all its items? This cannot be undone.')) return;
+  const items = (await idbGetAll('items')).filter(i=>i.tubId===tubId);
+  for(const i of items) await idbDelete('items', i.id);
+  await idbDelete('tubs', tubId);
+  closeSheet();
+  nav('rack',{id:rackId});
+}
+
+/* ---- Item form (with AI auto-tag) ---- */
+let currentItemTags = [];
+async function openItemForm(tubId, itemId=null){
+  const item = itemId ? await idbGet('items', itemId) : null;
+  currentItemTags = item?.tags ? [...item.tags] : [];
+  openSheet(`
+    <div class="sheet-handle"></div>
+    <div class="sheet-header"><h2>${item?'Edit item':'New item'}</h2><button class="icon-btn" onclick="closeSheet()">${icon('x',16)}</button></div>
+    <div class="sheet-body">
+      <label class="field-label">Photo</label>
+      <div class="photo-picker">
+        <label class="photo-slot" id="itemPhotoSlot">
+          ${item?.photo?`<img src="${item.photo}">`:icon('camera',22)}
+          <input type="file" id="itemPhotoInput" accept="image/*" onchange="handlePhotoPick(event,'itemPhotoSlot')">
+        </label>
+      </div>
+      <div id="aiSuggestArea"></div>
+
+      <label class="field-label">Item name</label>
+      <input type="text" id="itemName" placeholder="e.g. Gas hose 1.5m" value="${item?escapeAttr(item.name):''}">
+
+      <label class="field-label">Tags</label>
+      <input type="text" id="tagInput" placeholder="Type a tag and press Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();addTagFromInput();}">
+      <div class="tag-chip-input" id="tagChips">${renderTagChips()}</div>
+
+      <label class="field-label">Description (optional)</label>
+      <textarea id="itemDesc" placeholder="Any details that help you find it later">${item?escapeHtml(item.description||''):''}</textarea>
+
+      <button class="btn btn-primary" style="margin-top:20px;" onclick="saveItem('${tubId}','${itemId||''}')">Save item</button>
+      ${item?`<button class="btn btn-danger" style="margin-top:8px;" onclick="deleteItem('${item.id}','${tubId}');closeSheet()">${icon('trash',15)} Delete item</button>`:''}
+    </div>
+  `);
+}
+function renderTagChips(){
+  return currentItemTags.map((t,idx)=>`<div class="tag-chip">${escapeHtml(t)}<button onclick="removeTag(${idx})">${icon('x',10)}</button></div>`).join('');
+}
+function addTagFromInput(){
+  const input = document.getElementById('tagInput');
+  const val = input.value.trim();
+  if(val && !currentItemTags.includes(val)){
+    currentItemTags.push(val);
+    document.getElementById('tagChips').innerHTML = renderTagChips();
+  }
+  input.value = '';
+}
+function removeTag(idx){
+  currentItemTags.splice(idx,1);
+  document.getElementById('tagChips').innerHTML = renderTagChips();
+}
+
+async function maybeRunAutoTag(photoDataUrl){
+  const area = document.getElementById('aiSuggestArea');
+  area.innerHTML = `<div class="loading-row"><div class="spinner"></div> Claude is looking at the photo…</div>`;
+
+  const prompt = `Look at this photo of an item that's about to be stored in a garage/workshop inventory. Identify what it is.
+
+Return ONLY JSON (no prose, no markdown fences): {"name": "short practical item name", "tags": ["8 to 15 lowercase search tags"], "description": "one helpful sentence describing it, useful for search later"}
+
+For the tags, be thorough — this is the ONLY thing that will be searched against later, so cover:
+- What it actually is (e.g. "gas hose")
+- Its broader category (e.g. "plumbing", "gas fitting")
+- Common alternate names / trade terms (e.g. "flexible hose", "gas line")
+- Material if visible (e.g. "stainless steel", "rubber", "brass")
+- What it's typically used for (e.g. "bbq connection", "camping")
+- Size/type descriptors if visible (e.g. "10mm", "quick connect")
+Someone should be able to find this item by searching almost any of these terms.`;
+
+  try{
+    const text = await callClaude([dataUrlToApiImage(photoDataUrl), {type:"text", text: prompt}]);
+    const parsed = parseJSONLoose(text);
+    if(!parsed) throw new Error('no parse');
+    area.innerHTML = `
+      <div class="ai-suggest-box">
+        <div class="ai-title">${icon('sparkle',13)} Claude suggests</div>
+        <div style="margin-bottom:8px;"><strong>${escapeHtml(parsed.name||'')}</strong></div>
+        <div style="margin-bottom:8px;">${(parsed.tags||[]).map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>
+        <div style="color:var(--steel);margin-bottom:10px;">${escapeHtml(parsed.description||'')}</div>
+        <button class="btn btn-secondary" style="width:auto;padding:8px 14px;font-size:12.5px;" onclick='applyAiSuggestion(${JSON.stringify(JSON.stringify(parsed))})'>Use this</button>
+      </div>`;
+  }catch(e){
+    area.innerHTML = `<div class="ai-suggest-box"><div class="ai-title">${icon('sparkle',13)} Claude suggests</div>Couldn't analyze the photo — you can still fill this in manually.<div style="margin-top:6px;font-size:11px;color:var(--danger);word-break:break-word;">${escapeHtml(e.message||'Unknown error')}</div></div>`;
+  }
+}
+function applyAiSuggestion(jsonStr){
+  const parsed = JSON.parse(jsonStr);
+  if(parsed.name) document.getElementById('itemName').value = parsed.name;
+  if(parsed.description) document.getElementById('itemDesc').value = parsed.description;
+  if(parsed.tags){
+    for(const t of parsed.tags){ if(!currentItemTags.includes(t)) currentItemTags.push(t); }
+    document.getElementById('tagChips').innerHTML = renderTagChips();
+  }
+}
+
+async function saveItem(tubId, itemId){
+  const name = document.getElementById('itemName').value.trim();
+  if(!name){ alert('Please give the item a name.'); return; }
+  const description = document.getElementById('itemDesc').value.trim();
+  const photoSlot = document.getElementById('itemPhotoSlot');
+  const photo = photoSlot.dataset.photo || (itemId ? (await idbGet('items',itemId))?.photo : null) || null;
+  addTagFromInput(); // capture any un-submitted tag text
+
+  const item = {
+    id: itemId || uid('item'),
+    tubId, name, description,
+    tags: [...currentItemTags],
+    photo,
+    createdAt: itemId ? (await idbGet('items',itemId))?.createdAt || Date.now() : Date.now(),
+  };
+  await idbPut('items', item);
+  closeSheet();
+  nav('item',{id:item.id});
+}
+
+/* =========================================================
+   UTIL
+   ========================================================= */
+function escapeHtml(str){
+  if(str===undefined||str===null) return '';
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escapeAttr(str){ return escapeHtml(str); }
+
+function attachGlobalHandlers(){ /* reserved for future delegated listeners */ }
+
+init();
+</script>
+</body>
+</html>
